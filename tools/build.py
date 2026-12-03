@@ -1,0 +1,257 @@
+import re, json, datetime
+
+rows = []
+for line in open('raw.tsv', encoding='utf-8'):
+    line = line.rstrip('\n')
+    if not line:
+        continue
+    folder, rel, mb, date, dur = line.split('|')
+    name = rel.split('\\')[-1]
+    secs = None
+    if dur:
+        h, m, s = map(int, dur.split(':'))
+        secs = h * 3600 + m * 60 + s
+    rows.append(dict(folder=folder, rel=rel, name=name, mb=float(mb.replace(',', '.')), date=date, secs=secs))
+
+U = 'C:\\Users\\다인에듀\\'
+LOC = {
+    'Downloads': U + 'Downloads',
+    'FC안양 직관 영상': 'E:\\FC안양 직관 영상',
+    'dainedu_gender_video': U + 'Documents\\dainedu_gender_video',
+    'Unidad1_voice': U + 'Videos\\Unidad1_voice',
+    'AI야근토크쇼': U + 'Videos\\AI야근토크쇼',
+}
+def loc(folder):
+    return LOC.get(folder, U + 'Downloads\\' + folder)
+
+def gh(repo):
+    return f'https://yalli2.github.io/{repo}/'
+
+# --- series definitions -------------------------------------------------
+# match(row) -> episode key (str) or None ; label(key, row) -> title
+def num_key(pattern):
+    def f(r):
+        m = re.search(pattern, r['name'])
+        return m.group(1) if m else None
+    return f
+
+def clean_title(name, strip):
+    t = name.rsplit('.', 1)[0]
+    for s in strip:
+        t = re.sub(s, '', t)
+    return t.replace('_', ' ').strip()
+
+SERIES = [
+  dict(id='basic_grammar', name='기초 스페인어 문법 — 필기노트 강의', cat='스페인어 강의', planned=31,
+       site=gh('dainedu_spanish_basic_grammar'), voice='ElevenLabs Chris',
+       desc='본인 교재 「기초 스페인어 문법」 서론+30장. 장마다 원본과 잡음제거본을 함께 만듦.',
+       match=lambda r: (r['folder'] == '기초스페인어문법_강의영상') and (re.search(r'_(서론|\d+장)_', r['name']).group(1)),
+       strip=[r'^기초스페인어문법_', r'_필기노트', r'_잡음제거']),
+  dict(id='dele_a1', name='DELE A1 — 필기노트 강의', cat='스페인어 강의', planned=12, site=gh('dele_a1'), voice='ElevenLabs Chris',
+       desc='DELE A1 대비 12강. 1강은 v3·v4 등 여러 번 다듬음.',
+       match=lambda r: (r['name'].startswith('DELE_A1_')) and re.search(r'_(\d+)강_', r['name']).group(1),
+       strip=[r'^DELE_A1_', r'_필기노트', r'_v\d+$']),
+  dict(id='dele_a2', name='DELE A2 — 필기노트 강의', cat='스페인어 강의', planned=14, site=gh('dele_a2'), voice='ElevenLabs Chris',
+       desc='DELE A2 대비 14강.',
+       match=lambda r: (r['folder'] == 'DELE_A2') and re.search(r'_(\d+)강_', r['name']).group(1),
+       strip=[r'^DELE_A2_', r'_필기노트']),
+  dict(id='dele_b1', name='DELE B1 — 필기노트 강의', cat='스페인어 강의', planned=16, site=gh('dainedu_dele_b1'), voice='ElevenLabs Chris',
+       desc='DELE B1 대비 16강.',
+       match=lambda r: (r['name'].startswith('DELE_B1_')) and re.search(r'_(\d+)강_', r['name']).group(1),
+       strip=[r'^DELE_B1_', r'_필기노트']),
+  dict(id='dele_b2', name='DELE B2 대비반 — 필기노트 강의', cat='스페인어 강의', planned=20, site=gh('dainedu_dele_b2'), voice='ElevenLabs Chris',
+       desc='DELE B2 대비 20강.',
+       match=lambda r: (r['folder'] == 'DELE_B2_대비반') and re.search(r'_(\d+)강_', r['name']).group(1),
+       strip=[r'^DELE_B2_', r'_필기노트']),
+  dict(id='travel', name='여행 스페인어 — 필기노트 강의', cat='스페인어 강의', planned=33, site=gh('travel_spanish'), voice='ElevenLabs Chris',
+       desc='Pasaporte ¡Vámonos! 여행회화 33과.',
+       match=lambda r: (r['folder'] == '여행스페인어_강의영상') and re.search(r'_(\d+)과_', r['name']).group(1),
+       strip=[r'^여행스페인어_', r'_필기노트']),
+  dict(id='confusing', name='헷갈리는 스페인어', cat='스페인어 강의', planned=20, site=gh('confusing_spanish'), voice='ElevenLabs',
+       desc='학습자가 가장 헷갈리는 토픽 20강.',
+       match=lambda r: (r['folder'] == '헷갈리는 스페인어') and re.search(r'^(\d+)강_', r['name']).group(1),
+       strip=[r'_헷갈리는스페인어']),
+  dict(id='portuguese', name='브라질 포르투갈어 문법 — 필기노트 강의', cat='다른 언어 강의', planned=31, site=gh('Por_Gra'), voice='ElevenLabs Chris',
+       desc='서론+29과+부록. ClassIn 12월 포르투갈어 기초 문법 코스에 사용.',
+       match=lambda r: (r['folder'] == '포르투갈어문법_강의영상') and re.search(r'_(서론|부록|\d+과)_', r['name']).group(1),
+       strip=[r'^포르투갈어문법_', r'_필기노트']),
+  dict(id='coreano', name='Coreano Básico — 한국어 기초 (스페인어권 대상)', cat='다른 언어 강의', planned=16, site=gh('coreano_basico'), voice='루시아(멕시코 여성) + Chris',
+       desc='스페인·중남미 대상 한국어 기초 16강, 대화형 판서 스타일. ClassIn "Clase de español" 12월 코스. 영상 파일은 GitHub 저장소에 있음.',
+       match=lambda r: None, strip=[]),
+  dict(id='catalan', name='카탈루냐어 문법 — 필기노트 강의', cat='다른 언어 강의', planned=21, site=gh('catalan_grammar'), voice='ElevenLabs Chris',
+       desc='catalan_grammar 사이트 21장 기준.',
+       check='작업 기록에는 "제작 완료"로 되어 있지만, PC(다운로드\\카탈루냐어문법_강의영상)에서는 1과만 찾았습니다. 나머지 파일이 다른 곳에 있는지 확인이 필요합니다.',
+       match=lambda r: (r['folder'] == '카탈루냐어문법_강의영상') and re.search(r'_(\d+)과_', r['name']).group(1),
+       strip=[r'^카탈루냐어문법_', r'_필기노트']),
+  dict(id='jlpt', name='JLPT N5 일본어 문법 — 필기노트 강의', cat='다른 언어 강의', planned=80, site=gh('Jap_Gra_N5'), voice='ElevenLabs Chris',
+       desc='Jap_Gra_N5 사이트 80과 기준. 1과는 2분 48초판과 2분판 두 가지.',
+       check='작업 기록에는 "제작 완료"로 되어 있지만, PC(다운로드\\JLPT_N5_강의영상)에서는 1과 샘플만 찾았습니다.',
+       match=lambda r: (r['folder'] == 'JLPT_N5_강의영상') and re.search(r'_(\d+)과_', r['name']).group(1),
+       strip=[r'^JLPT_N5_', r'_필기노트', r'_2분']),
+  dict(id='hsk1', name='HSK 1 중국어 — 필기노트 강의', cat='다른 언어 강의', planned=None, site=gh('hsk_1_cb'), voice='ElevenLabs Chris',
+       desc='1과 샘플만 제작된 상태.',
+       match=lambda r: (r['folder'] == 'HSK1_강의영상') and re.search(r'_(\d+)과_', r['name']).group(1),
+       strip=[r'^HSK1_', r'_필기노트']),
+  dict(id='construction', name='건설 스페인어 1 — 필기노트 강의', cat='스페인어 강의', planned=None, site=gh('construction_spanish_1'), voice='ElevenLabs Chris',
+       desc='1과 샘플만 제작된 상태.',
+       match=lambda r: (r['folder'] == '건설스페인어_강의영상') and re.search(r'_(\d+)과_', r['name']).group(1),
+       strip=[r'^건설스페인어1_', r'_필기노트']),
+  dict(id='reels', name='스페인어 릴스 — 한글판 1차 50편', cat='SNS·숏폼', planned=50, site=None, voice='',
+       desc='전 세계 스페인어 검색어 Top 50 이슈 × 5편 계획 중 1차 Top 10 이슈 × 5편. 나머지 40개 이슈(200편)는 보류.',
+       match=lambda r: (r['folder'] == '스페인어_릴스_50편_한글판') and re.search(r'^(t\d+r\d)_', r['name']).group(1),
+       strip=[]),
+  dict(id='dainers', name="DAINER'S CLUB — 데일리 뉴스 영상·릴스", cat='SNS·숏폼', planned=None, site=gh('dainers_club'), voice='',
+       desc='영어(DAILY)·스페인어(DIARIO) 뉴스 브리핑. 하루에 언어별 유튜브 영상 1편 + 릴스 1편. GitHub 저장소에 매일 올라감.',
+       match=lambda r: None, strip=[]),
+  dict(id='seven_keys', name='세븐 키 (7 Emotions) — HR 감정조절 프로그램', cat='HR 프로그램', planned=9, site=gh('7emotions'), voice='',
+       desc='Understanding Your 7 Emotions 기반 9강.',
+       match=lambda r: (r['folder'] == '7emoions') and re.search(r'^(\d+)강_', r['name']).group(1),
+       strip=[r'_세븐키']),
+  dict(id='early', name='초기 시범 강의 영상', cat='시범·테스트', planned=None, site=None, voice='Soo · Chris · 후안샘',
+       desc='목소리·스타일을 정하던 단계의 영상(명사의 성, Unidad 1, 6강 관사 칠판강의, 건설 계약 대화).',
+       match=lambda r: (
+           'gender' if r['folder'] == 'dainedu_gender_video' and 'Soo' in r['name'] else
+           'gender_juan' if r['folder'] == 'dainedu_gender_video' else
+           'unidad1' if r['folder'] == 'Unidad1_voice' else
+           'art6' if r['name'].startswith('6강_관사') else
+           'contrato' if r['name'].startswith('contrato') else None),
+       titles={'gender': '스페인어 명사의 성 — Soo 음성', 'gender_juan': '스페인어 명사의 성 — 후안샘 음성',
+               'unidad1': 'Unidad 1 el hijo, la hija (GdU)', 'art6': '기초 스페인어 문법 6강 관사 — 칠판·판서 강의 (Chris)',
+               'contrato': '건설 스페인어 계약 대화 (ElevenLabs 대화)'},
+       strip=[]),
+  dict(id='talkshow', name='AI 야근 토크쇼', cat='개인·기타', planned=None, site=None, voice='',
+       desc='AI 야근 토론 영상 완성본.',
+       match=lambda r: 'talk' if r['folder'] == 'AI야근토크쇼' else None, titles={'talk': 'AI 야근 토론 (완성본)'}, strip=[]),
+  dict(id='fc_anyang', name='FC안양 직관 VLOG', cat='개인·기타', planned=None, site=None, voice='',
+       desc='GoPro·DJI 영상으로 만든 무한도전 스타일 직관 브이로그.',
+       match=lambda r: ('jeonju' if '전주' in r['name'] else 'incheon') if r['folder'] == 'FC안양 직관 영상' else None,
+       titles={'jeonju': '2026-03-18 전북현대 전주 원정 VLOG (프리미어 프로)', 'incheon': '2026-08-26 인천유나이티드전 무도 스타일 VLOG'},
+       strip=[]),
+]
+
+# early DELE A1 drafts in Downloads root belong to dele_a1 (versions)
+def is_final(r, series_id):
+    n = r['name']
+    if series_id == 'basic_grammar':
+        return '잡음제거' in n
+    return True
+
+def sort_key(k):
+    if k is None: return (9, 0, '')
+    m = re.match(r'(\d+)', k)
+    if k.startswith('서론'): return (0, 0, k)
+    if k.startswith('부록'): return (2, 0, k)
+    if m: return (1, int(m.group(1)), k)
+    m = re.match(r't(\d+)r(\d)', k)
+    if m: return (1, int(m.group(1)) * 10 + int(m.group(2)), k)
+    return (1, 0, k)
+
+def fmt(secs):
+    if secs is None: return ''
+    return f'{secs//60}:{secs%60:02d}'
+
+used = set()
+out_series = []
+for s in SERIES:
+    eps = {}
+    for i, r in enumerate(rows):
+        if i in used: continue
+        try:
+            k = s['match'](r)
+        except Exception:
+            k = None
+        if not k: continue
+        used.add(i)
+        eps.setdefault(k, []).append(r)
+    episodes = []
+    for k in sorted(eps, key=sort_key):
+        files = sorted(eps[k], key=lambda r: r['date'])
+        # pick representative: latest file with duration, prefer noise-removed for basic grammar
+        rep = files[-1]
+        if s['id'] == 'basic_grammar':
+            nr = [f for f in files if '잡음제거' in f['name']]
+            rep = nr[-1] if nr else files[-1]
+        if s['id'] == 'dele_a1':
+            fin = [f for f in files if f['folder'] == 'DELE_A1']
+            rep = fin[-1] if fin else files[-1]
+        if s['id'] == 'jlpt':
+            rep = files[0]
+        if s['id'] == 'fc_anyang':
+            fin = [f for f in files if '1080p' in f['name'] or '_v2' in f['name']]
+            rep = fin[-1] if fin else files[-1]
+        title = s.get('titles', {}).get(k) or clean_title(rep['name'], s['strip'])
+        flags = []
+        if s['id'] == 'basic_grammar' and not any('잡음제거' in f['name'] for f in files):
+            flags.append('잡음제거본 없음')
+        if rep['secs'] is None:
+            flags.append('길이 정보 없음')
+        episodes.append(dict(
+            key=k, title=title, dur=fmt(rep['secs']), secs=rep['secs'], date=rep['date'][:10],
+            files=[dict(name=f['name'], path=loc(f['folder']) + '\\' + f['rel'], mb=f['mb'], dur=fmt(f['secs']), date=f['date']) for f in files],
+            flags=flags))
+    out_series.append(dict(s=s, episodes=episodes))
+
+# --- GitHub-hosted: coreano basico -------------------------------------
+coreano_sizes = {1:15538820,2:13068844,3:13131130,4:13317690,5:12694924,6:13050721,7:13756636,8:14671010,9:14142123,10:14593873,11:14365229,12:13498054,13:14291192,14:15557547,15:14617442,16:14698044}
+for o in out_series:
+    if o['s']['id'] == 'coreano':
+        for n in range(1, 17):
+            url = f'https://yalli2.github.io/coreano_basico/video/leccion{n}.mp4'
+            o['episodes'].append(dict(key=str(n), title=f'Lección {n}', dur='', secs=None, date='2026-11',
+                files=[dict(name=f'leccion{n}.mp4', path='GitHub yalli2/coreano_basico/video', url=url, mb=round(coreano_sizes[n]/1048576, 1), dur='', date='')],
+                flags=[], url=url))
+
+# --- GitHub-hosted: dainers club -----------------------------------------
+start = datetime.date(2026, 11, 9); end = datetime.date(2026, 12, 3)
+d = end
+for o in out_series:
+    if o['s']['id'] == 'dainers':
+        while d >= start:
+            ds = d.isoformat()
+            files = []
+            for lang, lname in (('en', '영어'), ('es', '스페인어')):
+                for kind, kname in (('video', '유튜브 영상'), ('reels', '릴스')):
+                    fn = f'{kind}_{lang}_{ds}.mp4'
+                    files.append(dict(name=fn, label=f'{lname} {kname}', path=f'GitHub yalli2/dainers_club/newsletters/{ds}/{lang}',
+                                      url=f'https://yalli2.github.io/dainers_club/newsletters/{ds}/{lang}/{fn}', mb=None, dur='', date=ds))
+            o['episodes'].append(dict(key=ds, title=f'{ds} 데일리 브리핑 (영어·스페인어 영상 2 + 릴스 2)', dur='', secs=None, date=ds, files=files, flags=[], count=4))
+            d -= datetime.timedelta(days=1)
+
+# --- leftovers check ------------------------------------------------------
+left = [rows[i]['name'] for i in range(len(rows)) if i not in used]
+print('unassigned:', left)
+
+# --- assemble -------------------------------------------------------------
+result = []
+for o in out_series:
+    s = o['s']; eps = o['episodes']
+    made = sum(e.get('count', 1) for e in eps)
+    nfiles = sum(len(e['files']) for e in eps)
+    secs = sum(e['secs'] or 0 for e in eps)
+    mb = round(sum((f['mb'] or 0) for e in eps for f in e['files']), 1)
+    planned = s['planned']
+    units = len(eps)
+    if s['id'] == 'dainers':
+        status = '매일 진행 중'
+    elif planned and units >= planned:
+        status = '완료'
+    elif units == 1 and (planned is None or planned > 1) and s['cat'] not in ('개인·기타', '시범·테스트'):
+        status = '샘플만'
+    elif planned and units < planned:
+        status = '진행 중'
+    else:
+        status = '완료'
+    lect = [e['secs'] for e in eps if e['secs'] and e['secs'] >= 120]
+    in_range = sum(1 for x in lect if 420 <= x <= 600)
+    dates = sorted(e['date'] for e in eps if e['date'])
+    result.append(dict(
+        id=s['id'], name=s['name'], cat=s['cat'], planned=planned, units=units, made=made, files=nfiles,
+        secs=secs, mb=mb, status=status, site=s.get('site'), voice=s.get('voice', ''), desc=s.get('desc', ''),
+        check=s.get('check'), first=dates[0] if dates else '', last=dates[-1] if dates else '',
+        lenTotal=len(lect), lenOk=in_range,
+        episodes=[{k: v for k, v in e.items() if k != 'secs'} | {'secs': e['secs']} for e in eps]))
+
+for r in result:
+    print(f"{r['name'][:30]:32} {r['status']:6} units={r['units']}/{r['planned']} made={r['made']} files={r['files']} {r['secs']//60}min {r['mb']}MB")
+
+json.dump(dict(generated='2026-12-04', series=result), open('data.json', 'w', encoding='utf-8'), ensure_ascii=False)
