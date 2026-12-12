@@ -20,6 +20,7 @@ LOC = {
     'dainedu_gender_video': U + 'Documents\\dainedu_gender_video',
     'Unidad1_voice': U + 'Videos\\Unidad1_voice',
     'AI야근토크쇼': U + 'Videos\\AI야근토크쇼',
+    'DR_baseball': U + 'Videos\\DR_baseball',
 }
 def loc(folder):
     return LOC.get(folder, U + 'Downloads\\' + folder)
@@ -63,6 +64,17 @@ SERIES = [
        desc='DELE B2 대비 20강.',
        match=lambda r: (r['folder'] == 'DELE_B2_대비반') and re.search(r'_(\d+)강_', r['name']).group(1),
        strip=[r'^DELE_B2_', r'_필기노트']),
+  dict(id='dele_c1', name='DELE C1 — 필기노트 강의', cat='스페인어 강의', planned=20, site=gh('dainedu_dele_c1'), voice='ElevenLabs Chris + 스페인어 원어민',
+       desc='교재 「다인에듀 DELE C1 완성」 20강. 3D 그래픽 필기노트 스타일, 길이 제한 없이 자세하게(약 15~17분). 2·9~17강은 발음 수정본까지 반영.',
+       check='20강 중 8강 영상 파일이 PC에서 보이지 않습니다. 다운로드\\DELE_C1_8강_작업 폴더에는 음성 zip만 있습니다.',
+       nolen=True,
+       match=lambda r: (r['folder'].startswith('DELE_C1_') and r['name'].startswith('DELE_C1_')) and re.search(r'_(\d+)강_', r['name']).group(1),
+       strip=[r'^DELE_C1_', r'_필기노트', r'_발음수정', r'_v\d+$']),
+  dict(id='dele_c2', name='DELE C2 — 필기노트 강의', cat='스페인어 강의', planned=20, site=gh('dainedu_dele_c2'), voice='ElevenLabs Chris + 스페인어 원어민',
+       desc='교재 「다인에듀 DELE C2 완성」 20강. C1과 같은 방식(약 14~18분). 12/13 새벽부터 제작 중.',
+       nolen=True,
+       match=lambda r: (r['folder'] == 'DELE_C2_작업') and re.search(r'_(\d+)강_', r['name']).group(1),
+       strip=[r'^DELE_C2_', r'_필기노트']),
   dict(id='travel', name='여행 스페인어 — 필기노트 강의', cat='스페인어 강의', planned=33, site=gh('travel_spanish'), voice='ElevenLabs Chris',
        desc='Pasaporte ¡Vámonos! 여행회화 33과.',
        match=lambda r: (r['folder'] == '여행스페인어_강의영상') and re.search(r'_(\d+)과_', r['name']).group(1),
@@ -103,6 +115,15 @@ SERIES = [
   dict(id='dainers', name="DAINER'S CLUB — 데일리 뉴스 영상·릴스", cat='SNS·숏폼', planned=None, site=gh('dainers_club'), voice='',
        desc='영어(DAILY)·스페인어(DIARIO) 뉴스 브리핑. 하루에 언어별 유튜브 영상 1편 + 릴스 1편. GitHub 저장소에 매일 올라감.',
        match=lambda r: None, strip=[]),
+  dict(id='culture', name='스페인·중남미 교양 영상 (유튜브)', cat='교양·문화 영상', planned=None, site=None, voice='ElevenLabs Chris',
+       desc='스페인·중남미 관련 검색어를 바탕으로 만든 8~10분 유튜브 교양 영상. 버전별로 여러 번 다듬음.',
+       match=lambda r: (
+           'surnames' if r['name'].startswith('Surnames_of_the_World') else
+           'us_places' if r['name'].startswith('US_place_names') else
+           'dr_baseball' if r['folder'] == 'DR_baseball' else None),
+       titles={'surnames': 'Surnames of the World — 세계의 성씨', 'us_places': '미국 지명 속 스페인어 — 스페인어 서부 vs 뉴○○ 동부',
+               'dr_baseball': '도미니카공화국이 야구를 잘하는 이유 (3D·위성 지도)'},
+       strip=[]),
   dict(id='seven_keys', name='세븐 키 (7 Emotions) — HR 감정조절 프로그램', cat='HR 프로그램', planned=9, site=gh('7emotions'), voice='',
        desc='Understanding Your 7 Emotions 기반 9강.',
        match=lambda r: (r['folder'] == '7emoions') and re.search(r'^(\d+)강_', r['name']).group(1),
@@ -202,7 +223,7 @@ for o in out_series:
                 flags=[], url=url))
 
 # --- GitHub-hosted: dainers club -----------------------------------------
-start = datetime.date(2026, 11, 9); end = datetime.date(2026, 12, 3)
+start = datetime.date(2026, 11, 9); end = datetime.date(2026, 12, 12)
 d = end
 for o in out_series:
     if o['s']['id'] == 'dainers':
@@ -241,7 +262,7 @@ for o in out_series:
         status = '진행 중'
     else:
         status = '완료'
-    lect = [e['secs'] for e in eps if e['secs'] and e['secs'] >= 120]
+    lect = [] if s.get('nolen') else [e['secs'] for e in eps if e['secs'] and e['secs'] >= 120]
     in_range = sum(1 for x in lect if 420 <= x <= 600)
     dates = sorted(e['date'] for e in eps if e['date'])
     result.append(dict(
@@ -254,4 +275,4 @@ for o in out_series:
 for r in result:
     print(f"{r['name'][:30]:32} {r['status']:6} units={r['units']}/{r['planned']} made={r['made']} files={r['files']} {r['secs']//60}min {r['mb']}MB")
 
-json.dump(dict(generated='2026-12-04', series=result), open('data.json', 'w', encoding='utf-8'), ensure_ascii=False)
+json.dump(dict(generated='2026-12-13', series=result), open('data.json', 'w', encoding='utf-8'), ensure_ascii=False)

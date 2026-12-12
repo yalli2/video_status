@@ -156,7 +156,7 @@ td.d{white-space:nowrap;font-variant-numeric:tabular-nums}
 <script>
 const DATA = __DATA__;
 
-const CAT_COLOR = {'스페인어 강의':'#2f6fed','다른 언어 강의':'#18a058','SNS·숏폼':'#8b5cf6','HR 프로그램':'#f39223','시범·테스트':'#9aa3b5','개인·기타':'#e5484d'};
+const CAT_COLOR = {'스페인어 강의':'#2f6fed','다른 언어 강의':'#18a058','SNS·숏폼':'#8b5cf6','교양·문화 영상':'#0ea5b7','HR 프로그램':'#f39223','시범·테스트':'#9aa3b5','개인·기타':'#e5484d'};
 const ST_CLASS = {'완료':'b-done','진행 중':'b-prog','샘플만':'b-sample','매일 진행 중':'b-daily'};
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const hm = secs => { const h = Math.floor(secs/3600), m = Math.round((secs%3600)/60); return h ? `${h}시간 ${m}분` : `${m}분`; };
@@ -235,7 +235,7 @@ document.getElementById('legend').innerHTML = cats.map(c=>`<span><i style="backg
 const catAgg = {}; for (const s of S){ catAgg[s.cat] ??= {secs:0,made:0}; catAgg[s.cat].secs+=s.secs; catAgg[s.cat].made+=s.made; }
 const cmax = Math.max(...Object.values(catAgg).map(c=>c.secs));
 document.getElementById('cats').innerHTML = cats.filter(c=>catAgg[c]).map(c=>`<div class="catrow"><span class="nm">${c}</span><span class="tr"><div style="width:${catAgg[c].secs/cmax*100}%;background:${CAT_COLOR[c]}"></div></span><span class="v">${hm(catAgg[c].secs)} · ${catAgg[c].made}편</span></div>`).join('')
- + `<div class="tag" style="margin-top:10px">GitHub에만 있는 Coreano Básico(16강)와 DAINER'S CLUB(100편)은 길이 정보가 없어 재생시간 합계에서 빠져 있습니다.</div>`;
+ + `<div class="tag" style="margin-top:10px">GitHub에만 있는 Coreano Básico(16강)와 DAINER'S CLUB(${(S.find(s=>s.id==='dainers')||{made:0}).made}편)은 길이 정보가 없어 재생시간 합계에서 빠져 있습니다.</div>`;
 
 document.getElementById('issues').innerHTML = issues.map(x=>`<li><span class="dot ${x.lv==='y'?'y':''}"></span><span>${x.html}${x.id?` <a href="#" data-open="${x.id}">목록 보기</a>`:''}</span></li>`).join('');
 
