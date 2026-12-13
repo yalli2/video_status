@@ -71,7 +71,7 @@ SERIES = [
        match=lambda r: (r['folder'].startswith('DELE_C1_') and r['name'].startswith('DELE_C1_')) and re.search(r'_(\d+)강_', r['name']).group(1),
        strip=[r'^DELE_C1_', r'_필기노트', r'_발음수정', r'_v\d+$']),
   dict(id='dele_c2', name='DELE C2 — 필기노트 강의', cat='스페인어 강의', planned=20, site=gh('dainedu_dele_c2'), voice='ElevenLabs Chris + 스페인어 원어민',
-       desc='교재 「다인에듀 DELE C2 완성」 20강. C1과 같은 방식(약 14~18분). 12/13 새벽부터 제작 중.',
+       desc='교재 「다인에듀 DELE C2 완성」 20강. C1과 같은 방식(약 14~18분). 12/13 새벽 1~20강 모두 제작.',
        nolen=True,
        match=lambda r: (r['folder'] == 'DELE_C2_작업') and re.search(r'_(\d+)강_', r['name']).group(1),
        strip=[r'^DELE_C2_', r'_필기노트']),
