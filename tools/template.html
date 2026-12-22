@@ -164,12 +164,6 @@ const gb = mb => mb >= 1024 ? (mb/1024).toFixed(1)+' GB' : Math.round(mb)+' MB';
 
 // expand generated series (GitHub-hosted)
 for (const s of DATA.series) {
-  if (s.gen === 'coreano') {
-    s.episodes = s.sizes.map((mb, i) => {
-      const url = `https://yalli2.github.io/coreano_basico/video/leccion${i+1}.mp4`;
-      return {key:String(i+1), title:`Lección ${i+1}`, dur:'', date:'', flags:[], files:[[`leccion${i+1}.mp4`, mb, '', '', s.folder, url]]};
-    });
-  }
   if (s.gen === 'dainers') {
     s.episodes = s.episodes.map(ds => {
       const files = [];
@@ -198,7 +192,7 @@ if (noNR.length) issues.push({lv:'y', html:`<b>기초 스페인어 문법</b> �
 for (const s of S) for (const e of s.episodes) if (e.flags && e.flags.includes('길이 정보 없음') && s.gen==null)
   issues.push({lv:'y', html:`<b>${esc(s.name)} ${esc(e.key)}강</b> — 파일은 있지만 재생 길이를 읽지 못했습니다(${esc(e.files[e.files.length-1][0])}). 파일이 끝까지 정상 저장됐는지 한 번 재생해 보세요.`, id:s.id});
 issues.push({lv:'y', html:`<b>DELE B1</b> — 16강 파일이 전용 폴더 없이 다운로드 폴더에 바로 있습니다. 다른 과정처럼 <code>다운로드\\DELE_B1</code> 폴더로 모으면 찾기 쉽습니다.`, id:'dele_b1'});
-const smp = S.filter(s=>s.status==='샘플만' && !s.check).map(s=>s.name.split(' — ')[0]);
+const smp = S.filter(s=>s.status==='샘플만' && !s.check && s.id!=='soomgo').map(s=>s.name.split(' — ')[0]);
 if (smp.length) issues.push({lv:'y', html:`<b>1과 샘플만 있는 시리즈</b> — ${esc(smp.join(', '))}. 샘플 확인 후 나머지 과 제작 여부를 정하면 됩니다.`, id:null});
 
 // ---------- KPIs ----------
@@ -235,7 +229,7 @@ document.getElementById('legend').innerHTML = cats.map(c=>`<span><i style="backg
 const catAgg = {}; for (const s of S){ catAgg[s.cat] ??= {secs:0,made:0}; catAgg[s.cat].secs+=s.secs; catAgg[s.cat].made+=s.made; }
 const cmax = Math.max(...Object.values(catAgg).map(c=>c.secs));
 document.getElementById('cats').innerHTML = cats.filter(c=>catAgg[c]).map(c=>`<div class="catrow"><span class="nm">${c}</span><span class="tr"><div style="width:${catAgg[c].secs/cmax*100}%;background:${CAT_COLOR[c]}"></div></span><span class="v">${hm(catAgg[c].secs)} · ${catAgg[c].made}편</span></div>`).join('')
- + `<div class="tag" style="margin-top:10px">GitHub에만 있는 Coreano Básico(16강)와 DAINER'S CLUB(${(S.find(s=>s.id==='dainers')||{made:0}).made}편)은 길이 정보가 없어 재생시간 합계에서 빠져 있습니다.</div>`;
+ + `<div class="tag" style="margin-top:10px">GitHub에만 있는 DAINER'S CLUB(${(S.find(s=>s.id==='dainers')||{made:0}).made}편)은 길이 정보가 없어 재생시간 합계에서 빠져 있습니다.</div>`;
 
 document.getElementById('issues').innerHTML = issues.map(x=>`<li><span class="dot ${x.lv==='y'?'y':''}"></span><span>${x.html}${x.id?` <a href="#" data-open="${x.id}">목록 보기</a>`:''}</span></li>`).join('');
 
@@ -287,7 +281,7 @@ function open(id){
   const rows = s.episodes.map((e,i)=>{
     const files = e.files.map(f=>{
       const [name, mb, dur, date, path, url, label] = f;
-      const isFinal = e.files.length>1 && (name.includes('잡음제거') || (s.id==='dele_a1' && path.endsWith('DELE_A1')) || name.includes('1080p'));
+      const isFinal = e.files.length>1 && ((s.id==='basic_grammar' && !name.includes('필기노트')) || name.includes('(최종)') || (s.id==='dele_a1' && path.endsWith('DELE_A1')) || name.includes('1080p'));
       return `<div>${url?`<a href="${esc(url)}" target="_blank" rel="noopener">▶ ${esc(label||name)}</a>`:`<span>${esc(name)}</span>`}${mb?`<span class="pill">${mb} MB</span>`:''}${dur&&e.files.length>1?`<span class="pill">${esc(dur)}</span>`:''}${isFinal?'<span class="pill g">최종</span>':''}</div>`;
     }).join('');
     const flags = (e.flags||[]).map(f=>`<span class="pill r">${esc(f)}</span>`).join(' ');
