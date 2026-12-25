@@ -76,9 +76,9 @@ SERIES = [
        match=lambda r: (r['folder'] == 'DELE_C2_작업') and re.search(r'_(\d+)강_', r['name']).group(1),
        strip=[r'^DELE_C2_', r'_필기노트']),
   dict(id='travel', name='여행 스페인어 — 필기노트 강의', cat='스페인어 강의', planned=33, site=gh('travel_spanish'), voice='ElevenLabs Chris',
-       desc='Pasaporte ¡Vámonos! 여행회화 33과. 동영상 강의실(travel_spanish_class)로도 연결.',
+       desc='Pasaporte ¡Vámonos! 여행회화 33과. 동영상 강의실(travel_spanish_class)로도 연결. 1과는 12/25에 수정본(3분 33초)을 새로 만듦.',
        match=lambda r: (r['folder'] == '여행스페인어_강의영상') and re.search(r'_(\d+)과_', r['name']).group(1),
-       strip=[r'^여행스페인어_', r'_필기노트']),
+       strip=[r'^여행스페인어_', r'_필기노트', r'_수정$']),
   dict(id='confusing', name='헷갈리는 스페인어', cat='스페인어 강의', planned=20, site=gh('confusing_spanish'), voice='ElevenLabs',
        desc='학습자가 가장 헷갈리는 토픽 20강.',
        match=lambda r: (r['folder'] == '헷갈리는 스페인어') and re.search(r'^(\d+)강_', r['name']).group(1),
@@ -230,7 +230,7 @@ for o in out_series:
             e['files'][0]['url'] = f"https://yalli2.github.io/coreano_basico/video/leccion{e['key']}.mp4"
 
 # --- GitHub-hosted: dainers club -----------------------------------------
-start = datetime.date(2026, 11, 9); end = datetime.date(2026, 12, 22)
+start = datetime.date(2026, 11, 9); end = datetime.date(2026, 12, 25)
 MISSING = {'2026-12-18'}  # 저장소에 없는 날짜
 d = end
 for o in out_series:
@@ -286,4 +286,4 @@ for o in out_series:
 for r in result:
     print(f"{r['name'][:30]:32} {r['status']:6} units={r['units']}/{r['planned']} made={r['made']} files={r['files']} {r['secs']//60}min {r['mb']}MB")
 
-json.dump(dict(generated='2026-12-23', series=result), open('data.json', 'w', encoding='utf-8'), ensure_ascii=False)
+json.dump(dict(generated='2026-12-25', series=result), open('data.json', 'w', encoding='utf-8'), ensure_ascii=False)
