@@ -196,7 +196,7 @@ const smp = S.filter(s=>s.status==='샘플만' && !s.check && s.id!=='soomgo').m
 if (smp.length) issues.push({lv:'y', html:`<b>1과 샘플만 있는 시리즈</b> — ${esc(smp.join(', '))}. 샘플 확인 후 나머지 과 제작 여부를 정하면 됩니다.`, id:null});
 
 // ---------- KPIs ----------
-document.getElementById('upd').textContent = `${DATA.generated} 기준 · PC 다운로드/동영상/문서 폴더, E:\\FC안양, GitHub 검색`;
+document.getElementById('upd').textContent = `${DATA.generated} 기준 · PC C·D드라이브(다운로드·CLAUDE CODE·OneDrive 등), E:\\FC안양, GitHub 검색`;
 document.getElementById('kpis').innerHTML = [
   [S.length, '영상 시리즈'],
   [totalMade.toLocaleString()+'편', '완성 영상 (최종본 기준)'],
@@ -281,7 +281,7 @@ function open(id){
   const rows = s.episodes.map((e,i)=>{
     const files = e.files.map(f=>{
       const [name, mb, dur, date, path, url, label] = f;
-      const isFinal = e.files.length>1 && ((s.id==='basic_grammar' && !name.includes('필기노트')) || name.includes('(최종)') || (s.id==='dele_a1' && path.endsWith('DELE_A1')) || name.includes('1080p'));
+      const isFinal = e.files.length>1 && !e.count && name===e.rep;
       return `<div>${url?`<a href="${esc(url)}" target="_blank" rel="noopener">▶ ${esc(label||name)}</a>`:`<span>${esc(name)}</span>`}${mb?`<span class="pill">${mb} MB</span>`:''}${dur&&e.files.length>1?`<span class="pill">${esc(dur)}</span>`:''}${isFinal?'<span class="pill g">최종</span>':''}</div>`;
     }).join('');
     const flags = (e.flags||[]).map(f=>`<span class="pill r">${esc(f)}</span>`).join(' ');

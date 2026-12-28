@@ -21,8 +21,16 @@ LOC = {
     'Unidad1_voice': U + 'Videos\\Unidad1_voice',
     'AI야근토크쇼': U + 'Videos\\AI야근토크쇼',
     'DR_baseball': U + 'Videos\\DR_baseball',
+    'G126': 'C:\\CLAUDE CODE\\spanish-videos\\스페인어문법_1-126강',
+    'ENG': 'C:\\CLAUDE CODE\\grammar-videos\\videos',
+    'SALES': 'C:\\CLAUDE CODE\\sales-videos\\videos',
+    'INTRO': 'C:\\CLAUDE CODE',
 }
 def loc(folder):
+    if folder.startswith('O:'):  # 사무실 PC OneDrive 동기화 폴더
+        return U + 'OneDrive\\ClaudeSync\\from-office\\' + folder[2:]
+    if folder.startswith('HR:'):
+        return 'C:\\CLAUDE CODE\\hr-videos\\' + folder[3:] + '\\videos'
     return LOC.get(folder, U + 'Downloads\\' + folder)
 
 def gh(repo):
@@ -42,12 +50,26 @@ def clean_title(name, strip):
         t = re.sub(s, '', t)
     return t.replace('_', ' ').strip()
 
+TITLES = json.load(open('titles.json', encoding='utf-8'))
+
+def vol_key(prefix):
+    # '산업스페인어2_7강' -> '2-07'
+    def f(r):
+        m = re.match(prefix + r'(\d+)_(\d+)강', r['name'])
+        return f"{int(m.group(1))}-{int(m.group(2)):02d}" if m else None
+    return f
+
+def hr(id, folder, brand, name, planned, site, desc):
+    return dict(id=id, name=f'{brand} — {name}', cat='HR 프로그램', planned=planned, site=gh(site), voice='', desc=desc,
+                match=lambda r: r['folder'] == 'HR:' + folder and re.search(r'_(\d+)[장강]_', r['name']).group(1),
+                strip=[r'^[A-Z ]+_'])
+
 SERIES = [
   dict(id='basic_grammar', name='기초 스페인어 문법 — 필기노트 강의', cat='스페인어 강의', planned=31,
        site=gh('dainedu_spanish_basic_grammar'), voice='ElevenLabs Chris',
-       desc='본인 교재 「기초 스페인어 문법」 서론+30장. 31편 모두 잡음제거본(최종) 완료, 원본은 「원본」 폴더에 보관. Cloudflare Stream 동영상 강의실(dainedu_spanish_basic_grammar_class)로도 연결.',
-       match=lambda r: (r['folder'] == '기초스페인어문법_강의영상') and (re.search(r'_(서론|\d+장)_', r['name']).group(1)),
-       strip=[r'^기초스페인어문법_', r'_필기노트']),
+       desc='본인 교재 「기초 스페인어 문법」 서론+30장. 12/26~27에 31편 전체를 수정본으로 다시 만들었고, 12/27~28에 2차 수정본(수정2)을 30편 만듦(23장은 1차 수정본이 최신). Cloudflare Stream 동영상 강의실(dainedu_spanish_basic_grammar_class)로도 연결.',
+       match=lambda r: (r['folder'] in ('기초스페인어문법_강의영상', 'O:기초문법_수정2')) and (re.search(r'_(서론|\d+장)_', r['name']).group(1)),
+       strip=[r'^기초스페인어문법_', r'_필기노트', r'_수정2?$']),
   dict(id='dele_a1', name='DELE A1 — 필기노트 강의', cat='스페인어 강의', planned=12, site=gh('dele_a1'), voice='ElevenLabs Chris',
        desc='DELE A1 대비 12강. 1강은 v3·v4 등 여러 번 다듬음.',
        match=lambda r: (r['name'].startswith('DELE_A1_')) and re.search(r'_(\d+)강_', r['name']).group(1),
@@ -76,7 +98,7 @@ SERIES = [
        match=lambda r: (r['folder'] == 'DELE_C2_작업') and re.search(r'_(\d+)강_', r['name']).group(1),
        strip=[r'^DELE_C2_', r'_필기노트']),
   dict(id='travel', name='여행 스페인어 — 필기노트 강의', cat='스페인어 강의', planned=33, site=gh('travel_spanish'), voice='ElevenLabs Chris',
-       desc='Pasaporte ¡Vámonos! 여행회화 33과. 동영상 강의실(travel_spanish_class)로도 연결. 1과는 12/25에 수정본(3분 33초)을 새로 만듦.',
+       desc='Pasaporte ¡Vámonos! 여행회화 33과. 동영상 강의실(travel_spanish_class)로도 연결. 12/25~28에 33과 전체를 수정본(5분 18초~7분 30초)으로 다시 만들었고, 제미나이 검수에서 나온 부분을 고쳐 다시 출력하는 중.',
        match=lambda r: (r['folder'] == '여행스페인어_강의영상') and re.search(r'_(\d+)과_', r['name']).group(1),
        strip=[r'^여행스페인어_', r'_필기노트', r'_수정$']),
   dict(id='confusing', name='헷갈리는 스페인어', cat='스페인어 강의', planned=20, site=gh('confusing_spanish'), voice='ElevenLabs',
@@ -105,10 +127,27 @@ SERIES = [
        desc='1과 샘플만 제작된 상태.',
        match=lambda r: (r['folder'] == 'HSK1_강의영상') and re.search(r'_(\d+)과_', r['name']).group(1),
        strip=[r'^HSK1_', r'_필기노트']),
-  dict(id='construction', name='건설 스페인어 1 — 필기노트 강의', cat='스페인어 강의', planned=None, site=gh('construction_spanish_1'), voice='ElevenLabs Chris',
-       desc='1과만 제작된 상태. 12/14에 새 버전(11분 5초)을 다시 만듦.',
-       match=lambda r: (r['folder'].startswith('건설스페인어_')) and re.search(r'_(\d+)[과강]_', r['name']).group(1),
-       strip=[r'^건설스페인어1_', r'_필기노트']),
+  dict(id='grammar126', name='스페인어 문법 1~126강', cat='스페인어 강의', planned=126, site=None, voice='ElevenLabs',
+       desc='명사의 성부터 vos 동사 변화까지 126강(약 17시간). 12/23~25 제작. 제미나이 검수를 진행 중이며, 고칠 부분은 모아서 한 번에 수정할 예정.',
+       match=lambda r: r['folder'] == 'G126' and re.match(r'(\d+)강_', r['name']).group(1),
+       strip=[r'^\d+강_']),
+  dict(id='construction', name='건설 스페인어 (Español en Obra) 1~3권', cat='스페인어 강의', planned=len(TITLES['construction']), site=gh('construction_spanish_1'), voice='ElevenLabs Chris + 스페인어 원어민',
+       desc='1권 10강 · 2권 12강 · 3권 12강, 모두 34강 계획. 1권은 완성. 2권은 1·2·12강, 3권은 1~3강과 8~12강이 남음. 번호는 권-강.',
+       match=lambda r: '1-01' if r['folder'].startswith('건설스페인어_') else r['folder'] == 'O:건설스페인어_수정본' and vol_key('건설스페인어')(r),
+       titles=TITLES['construction'], strip=[]),
+  dict(id='industry', name='산업 스페인어 공통편 (안전·품질·생산·설비·계약)', cat='스페인어 강의', planned=len(TITLES['manufacturing']), site=None, voice='ElevenLabs Chris + 스페인어 원어민',
+       desc='1단원 안전 · 2단원 품질 · 3단원 생산 · 4단원 설비 · 5단원 계약·노무 · 6단원 부록(3강), 모두 63강 계획. 12/28~29에 연속 제작 중. 번호는 단원-강.',
+       match=lambda r: r['folder'] == 'O:산업스페인어' and vol_key('산업스페인어')(r),
+       titles=TITLES['manufacturing'], strip=[]),
+  dict(id='semicon', name='산업 스페인어 반도체편', cat='스페인어 강의', planned=len(TITLES['semiconductor']), site=None, voice='ElevenLabs Chris + 스페인어 원어민',
+       desc=f"오리엔테이션 + 11개 단원, 대본 기준 모두 {len(TITLES['semiconductor'])}강 계획. 번호는 단원-강.",
+       match=lambda r: r['folder'] == 'O:산업스페인어_반도체편' and ('0-orient' if '오리엔테이션' in r['name'] else vol_key('산업스페인어_반도체')(r)),
+       titles={**TITLES['semiconductor'], '0-orient': '교재 안내와 학습 방법 (오리엔테이션)'}, strip=[]),
+  dict(id='english', name='영어 문법 Unit 1~10', cat='다른 언어 강의', planned=None, site=None, voice='9과만 음성',
+       desc='영어 문법 1~10과 모션그래픽 영상. 12/20 제작.',
+       check='10편 중 9과만 음성이 들어간 버전이 있고, 나머지 9편은 화면만 있는 무음 영상입니다. 음성을 넣을지 정해야 합니다.',
+       match=lambda r: r['folder'] == 'ENG' and re.match(r'unit(\d+)', r['name']).group(1),
+       titles=TITLES['english'], strip=[]),
   dict(id='reels', name='스페인어 릴스 — 한글판 1차 50편', cat='SNS·숏폼', planned=50, site=None, voice='',
        desc='전 세계 스페인어 검색어 Top 50 이슈 × 5편 계획 중 1차 Top 10 이슈 × 5편. 나머지 40개 이슈(200편)는 보류.',
        match=lambda r: (r['folder'] == '스페인어_릴스_50편_한글판') and re.search(r'^(t\d+r\d)_', r['name']).group(1),
@@ -118,45 +157,61 @@ SERIES = [
        check='12월 18일 분이 GitHub 저장소에 없습니다. 그날 자동 제작이 빠졌는지 확인이 필요합니다.',
        match=lambda r: None, strip=[]),
   dict(id='culture', name='스페인·중남미 교양 영상 (유튜브)', cat='교양·문화 영상', planned=None, site=None, voice='ElevenLabs Chris',
-       desc='스페인·중남미 관련 역사·지명·스포츠를 다룬 유튜브 교양 영상. 보통 9~10분, 라리가 20팀은 약 30분. 버전별로 여러 번 다듬음.',
+       desc='스페인·중남미 관련 역사·지명·스포츠를 다룬 유튜브 교양 영상. 보통 9~10분, 라리가 20팀은 약 29분. 버전별로 여러 번 다듬음.',
        match=lambda r: (
            'surnames' if r['name'].startswith('Surnames_of_the_World') else
            'us_places' if r['name'].startswith('US_place_names') else
            'dr_baseball' if r['folder'] == 'DR_baseball' else
            'columbus' if r['name'].startswith('콜럼버스_') else
            'spanish_history' if r['name'].startswith('스페인어_세계의언어') else
-           'laliga' if r['folder'] == 'laliga_video' else None),
+           'laliga' if r['folder'] == 'laliga_video' or r['name'].startswith('라리가20팀') else None),
        titles={'surnames': 'Surnames of the World — 세계의 성씨', 'us_places': '미국 지명 속 스페인어 — 스페인어 서부 vs 뉴○○ 동부',
                'dr_baseball': '도미니카공화국이 야구를 잘하는 이유 (3D·위성 지도)',
                'columbus': '콜럼버스, 네 번의 항해', 'spanish_history': '스페인어, 세계의 언어가 되기까지',
                'laliga': '라리가 20팀, 이름에 담긴 이야기'},
        strip=[]),
+  dict(id='shorts', name='교양 영상 쇼츠 (콜럼버스·스페인어·라리가)', cat='SNS·숏폼', planned=15, site=None, voice='ElevenLabs Chris',
+       desc='교양 영상 3편에서 5편씩, 모두 15편 계획. 영상마다 1편씩 먼저 만들었고 나머지 12편은 확인 후 제작.',
+       match=lambda r: r['folder'] == 'Downloads' and r['name'].startswith('쇼츠_') and r['name'][3:-4],
+       titles={'라리가_레알마드리드의레알': '라리가 — 레알 마드리드의 레알', '스페인어_스페인어에숨은아랍어': '스페인어 — 스페인어에 숨은 아랍어', '콜럼버스_월식을미리알았던콜럼버스': '콜럼버스 — 월식을 미리 알았던 콜럼버스'},
+       strip=[r'^쇼츠_']),
   dict(id='soomgo', name='숨고 소개 영상 — 스페인어 과외', cat='SNS·숏폼', planned=None, site=None, voice='무음',
        desc='숨고 포트폴리오용 세로 45초 모션그래픽. 현재 초안 1편.',
        match=lambda r: 'soomgo' if r['name'].startswith('숨고_') else None, titles={'soomgo': '숨고 소개 영상 (초안)'}, strip=[]),
   dict(id='seven_keys', name='세븐 키 (7 Emotions) — HR 감정조절 프로그램', cat='HR 프로그램', planned=9, site=gh('7emotions'), voice='',
-       desc='Understanding Your 7 Emotions 기반 9강.',
-       match=lambda r: (r['folder'] == '7emoions') and re.search(r'^(\d+)강_', r['name']).group(1),
-       strip=[r'_세븐키']),
+       desc='Understanding Your 7 Emotions 기반 9강. 12/28에 9강 전체를 새 버전으로 다시 만듦(8분 19초~11분 1초). 11월 버전은 이전 버전으로 보관.',
+       match=lambda r: (r['folder'] in ('7emoions', 'HR:seven-keys')) and re.search(r'(?:^|_)(\d+)강_', r['name']).group(1),
+       strip=[r'_세븐키', r'^SEVEN KEYS_']),
+  hr('people_craft', 'people-craft', 'PEOPLE CRAFT', '카네기 인간관계 30원칙', 7, 'win_friends', '0장~6장, 7편. 12/27 제작.'),
+  hr('cool_head', 'cool-head', 'COOL HEAD', '까다로운 사람 대처', 8, 'tough_people', '0장~7장, 8편. 12/27 제작.'),
+  hr('talk_bridge', 'talk-bridge', 'TALK BRIDGE', '누구와도 통하는 대화', 10, 'talk_anyone', '0장~9장, 10편. 12/27 제작.'),
+  hr('talk_easy', 'talk-easy', 'TALK EASY 21', '떨림을 다루고 말이 편해지는 21일', 9, 'social_comm', '0장~8장, 9편. 12/27 제작.'),
+  hr('mic_leader', 'mic-leader', 'MIC LEADER', '퍼블릭 스피킹', 10, 'public_speaking', '1장~10장, 10편. 12/27 제작.'),
+  hr('spark', 'spark', 'SPARK', '흥미로운 사람이 되는 10단계', 12, 'be_interesting', '0장~11장, 12편. 12/27 제작.'),
+  dict(id='sales', name='세일즈 마스터 — Vender como loco', cat='HR 프로그램', planned=10, site=gh('vender-como-loco-hr'), voice='',
+       desc='프롤로그 + FASE 1~8 + 피날레, 10편. 12/21 제작.',
+       match=lambda r: r['folder'] == 'SALES' and re.match(r'fase(\d+)', r['name']).group(1),
+       titles=TITLES['sales'], strip=[]),
   dict(id='early', name='초기 시범 강의 영상', cat='시범·테스트', planned=None, site=None, voice='Soo · Chris · 후안샘',
-       desc='목소리·스타일을 정하던 단계의 영상(명사의 성, Unidad 1, 6강 관사 칠판강의, 건설 계약 대화).',
+       desc='목소리·스타일을 정하던 단계의 영상(명사의 성, Unidad 1, 6강 관사 칠판강의, 건설 계약 대화)과 다인에듀 인트로 애니메이션.',
        match=lambda r: (
            'gender' if r['folder'] == 'dainedu_gender_video' and 'Soo' in r['name'] else
            'gender_juan' if r['folder'] == 'dainedu_gender_video' else
            'unidad1' if r['folder'] == 'Unidad1_voice' else
            'art6' if r['name'].startswith('6강_관사') else
-           'contrato' if r['name'].startswith('contrato') else None),
+           'contrato' if r['name'].startswith('contrato') else
+           'intro' if r['folder'] == 'INTRO' else None),
        titles={'gender': '스페인어 명사의 성 — Soo 음성', 'gender_juan': '스페인어 명사의 성 — 후안샘 음성',
                'unidad1': 'Unidad 1 el hijo, la hija (GdU)', 'art6': '기초 스페인어 문법 6강 관사 — 칠판·판서 강의 (Chris)',
-               'contrato': '건설 스페인어 계약 대화 (ElevenLabs 대화)'},
+               'contrato': '건설 스페인어 계약 대화 (ElevenLabs 대화)', 'intro': '다인에듀 인트로 애니메이션 (약 10초)'},
        strip=[]),
   dict(id='talkshow', name='AI 야근 토크쇼', cat='개인·기타', planned=None, site=None, voice='',
        desc='AI 야근 토론 영상 완성본.',
        match=lambda r: 'talk' if r['folder'] == 'AI야근토크쇼' else None, titles={'talk': 'AI 야근 토론 (완성본)'}, strip=[]),
   dict(id='fc_anyang', name='FC안양 직관 VLOG', cat='개인·기타', planned=None, site=None, voice='',
        desc='GoPro·DJI 영상으로 만든 무한도전 스타일 직관 브이로그.',
-       match=lambda r: ('jeonju' if '전주' in r['name'] else 'incheon') if r['folder'] == 'FC안양 직관 영상' else None,
-       titles={'jeonju': '2026-03-18 전북현대 전주 원정 VLOG (프리미어 프로)', 'incheon': '2026-08-26 인천유나이티드전 무도 스타일 VLOG'},
+       match=lambda r: ('goals' if '골모음' in r['name'] else 'jeonju' if '전주' in r['name'] else 'incheon') if r['folder'] == 'FC안양 직관 영상' else None,
+       titles={'jeonju': '2026-03-18 전북현대 전주 원정 VLOG (프리미어 프로)', 'incheon': '2026-08-26 인천유나이티드전 무도 스타일 VLOG', 'goals': '2026 시즌 골 모음 결산'},
        strip=[]),
 ]
 
@@ -217,7 +272,7 @@ for s in SERIES:
         if rep['secs'] is None:
             flags.append('길이 정보 없음')
         episodes.append(dict(
-            key=k, title=title, dur=fmt(rep['secs']), secs=rep['secs'], date=rep['date'][:10],
+            key=k, rep=rep['name'], title=title, dur=fmt(rep['secs']), secs=rep['secs'], date=rep['date'][:10],
             files=[dict(name=f['name'], path=loc(f['folder']) + '\\' + f['rel'], mb=f['mb'], dur=fmt(f['secs']), date=f['date']) for f in files],
             flags=flags))
     out_series.append(dict(s=s, episodes=episodes))
@@ -230,7 +285,7 @@ for o in out_series:
             e['files'][0]['url'] = f"https://yalli2.github.io/coreano_basico/video/leccion{e['key']}.mp4"
 
 # --- GitHub-hosted: dainers club -----------------------------------------
-start = datetime.date(2026, 11, 9); end = datetime.date(2026, 12, 25)
+start = datetime.date(2026, 11, 9); end = datetime.date(2026, 12, 29)
 MISSING = {'2026-12-18'}  # 저장소에 없는 날짜
 d = end
 for o in out_series:
@@ -286,4 +341,4 @@ for o in out_series:
 for r in result:
     print(f"{r['name'][:30]:32} {r['status']:6} units={r['units']}/{r['planned']} made={r['made']} files={r['files']} {r['secs']//60}min {r['mb']}MB")
 
-json.dump(dict(generated='2026-12-25', series=result), open('data.json', 'w', encoding='utf-8'), ensure_ascii=False)
+json.dump(dict(generated='2026-12-29', series=result), open('data.json', 'w', encoding='utf-8'), ensure_ascii=False)
