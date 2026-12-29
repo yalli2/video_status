@@ -25,6 +25,7 @@ LOC = {
     'ENG': 'C:\\CLAUDE CODE\\grammar-videos\\videos',
     'SALES': 'C:\\CLAUDE CODE\\sales-videos\\videos',
     'INTRO': 'C:\\CLAUDE CODE',
+    '여행최종': 'D:\\최종영상\\여행스페인어',
 }
 def loc(folder):
     if folder.startswith('O:'):  # 사무실 PC OneDrive 동기화 폴더
@@ -32,6 +33,13 @@ def loc(folder):
     if folder.startswith('HR:'):
         return 'C:\\CLAUDE CODE\\hr-videos\\' + folder[3:] + '\\videos'
     return LOC.get(folder, U + 'Downloads\\' + folder)
+
+# 다운로드에서 D드라이브로 옮긴 파일 (폴더|파일명)
+MOVED = set(open('moved.txt', encoding='utf-8').read().splitlines())
+def fpath(f):
+    if f['folder'] + '|' + f['rel'] in MOVED:
+        return 'D:\\C드라이브에서_옮긴_파일\\Downloads\\' + ('' if f['folder'] == 'Downloads' else f['folder'] + '\\') + f['rel']
+    return loc(f['folder']) + '\\' + f['rel']
 
 def gh(repo):
     return f'https://yalli2.github.io/{repo}/'
@@ -88,7 +96,7 @@ SERIES = [
        strip=[r'^DELE_B2_', r'_필기노트']),
   dict(id='dele_c1', name='DELE C1 — 필기노트 강의', cat='스페인어 강의', planned=20, site=gh('dainedu_dele_c1'), voice='ElevenLabs Chris + 스페인어 원어민',
        desc='교재 「다인에듀 DELE C1 완성」 20강. 3D 그래픽 필기노트 스타일, 길이 제한 없이 자세하게(약 15~17분). 2·9~17강은 발음 수정본까지 반영.',
-       check='20강 중 8강 영상 파일이 PC에서 보이지 않습니다. 다운로드\\DELE_C1_8강_작업 폴더에는 음성 zip만 있습니다.',
+       check='20강 중 8강 완성 영상을 C·D·E드라이브에서 찾지 못했습니다.',
        nolen=True,
        match=lambda r: (r['folder'].startswith('DELE_C1_') and r['name'].startswith('DELE_C1_')) and re.search(r'_(\d+)강_', r['name']).group(1),
        strip=[r'^DELE_C1_', r'_필기노트', r'_발음수정', r'_v\d+$']),
@@ -98,8 +106,8 @@ SERIES = [
        match=lambda r: (r['folder'] == 'DELE_C2_작업') and re.search(r'_(\d+)강_', r['name']).group(1),
        strip=[r'^DELE_C2_', r'_필기노트']),
   dict(id='travel', name='여행 스페인어 — 필기노트 강의', cat='스페인어 강의', planned=33, site=gh('travel_spanish'), voice='ElevenLabs Chris',
-       desc='Pasaporte ¡Vámonos! 여행회화 33과. 동영상 강의실(travel_spanish_class)로도 연결. 12/25~28에 33과 전체를 수정본(5분 18초~7분 30초)으로 다시 만들었고, 제미나이 검수에서 나온 부분을 고쳐 다시 출력하는 중.',
-       match=lambda r: (r['folder'] == '여행스페인어_강의영상') and re.search(r'_(\d+)과_', r['name']).group(1),
+       desc='Pasaporte ¡Vámonos! 여행회화 33과. 동영상 강의실(travel_spanish_class)로도 연결. 12/25~28에 33과 전체를 수정본(5분 18초~7분 30초)으로 다시 만들었고, 제미나이 검수에서 나온 부분을 고쳐 12/29 오전에 다시 출력까지 마침. 최종본 33편은 D드라이브 최종영상 폴더에 있음.',
+       match=lambda r: (r['folder'] in ('여행스페인어_강의영상', '여행최종')) and re.search(r'_(\d+)과_', r['name']).group(1),
        strip=[r'^여행스페인어_', r'_필기노트', r'_수정$']),
   dict(id='confusing', name='헷갈리는 스페인어', cat='스페인어 강의', planned=20, site=gh('confusing_spanish'), voice='ElevenLabs',
        desc='학습자가 가장 헷갈리는 토픽 20강.',
@@ -115,12 +123,12 @@ SERIES = [
        titles={str(n): f'Lección {n}' for n in range(1, 17)}, strip=[]),
   dict(id='catalan', name='카탈루냐어 문법 — 필기노트 강의', cat='다른 언어 강의', planned=21, site=gh('catalan_grammar'), voice='ElevenLabs Chris',
        desc='catalan_grammar 사이트 21장 기준.',
-       check='작업 기록에는 "제작 완료"로 되어 있지만, PC(다운로드\\카탈루냐어문법_강의영상)에서는 1과만 찾았습니다. 나머지 파일이 다른 곳에 있는지 확인이 필요합니다.',
+       check='작업 기록에는 "제작 완료"로 되어 있지만, C·D·E드라이브에서 1과만 찾았습니다. 나머지 파일이 다른 곳에 있는지 확인이 필요합니다.',
        match=lambda r: (r['folder'] == '카탈루냐어문법_강의영상') and re.search(r'_(\d+)과_', r['name']).group(1),
        strip=[r'^카탈루냐어문법_', r'_필기노트']),
   dict(id='jlpt', name='JLPT N5 일본어 문법 — 필기노트 강의', cat='다른 언어 강의', planned=80, site=gh('Jap_Gra_N5'), voice='ElevenLabs Chris',
        desc='Jap_Gra_N5 사이트 80과 기준. 1과는 2분 48초판과 2분판 두 가지.',
-       check='작업 기록에는 "제작 완료"로 되어 있지만, PC(다운로드\\JLPT_N5_강의영상)에서는 1과 샘플만 찾았습니다.',
+       check='작업 기록에는 "제작 완료"로 되어 있지만, C·D·E드라이브에서 1과 샘플만 찾았습니다.',
        match=lambda r: (r['folder'] == 'JLPT_N5_강의영상') and re.search(r'_(\d+)과_', r['name']).group(1),
        strip=[r'^JLPT_N5_', r'_필기노트', r'_2분']),
   dict(id='hsk1', name='HSK 1 중국어 — 필기노트 강의', cat='다른 언어 강의', planned=None, site=gh('hsk_1_cb'), voice='ElevenLabs Chris',
@@ -132,11 +140,11 @@ SERIES = [
        match=lambda r: r['folder'] == 'G126' and re.match(r'(\d+)강_', r['name']).group(1),
        strip=[r'^\d+강_']),
   dict(id='construction', name='건설 스페인어 (Español en Obra) 1~3권', cat='스페인어 강의', planned=len(TITLES['construction']), site=gh('construction_spanish_1'), voice='ElevenLabs Chris + 스페인어 원어민',
-       desc='1권 10강 · 2권 12강 · 3권 12강, 모두 34강 계획. 1권은 완성. 2권은 1·2·12강, 3권은 1~3강과 8~12강이 남음. 번호는 권-강.',
+       desc='1권 10강 · 2권 12강 · 3권 12강, 모두 34강 계획. 1권은 완성. 2권은 12강, 3권은 2·3강과 8~12강이 남음(모두 8강). 12/29에는 3강(2-1·2-2·3-1)을 새로 만들고 4강(1-7·1-8·2-4·2-9)을 다시 출력함. 번호는 권-강.',
        match=lambda r: '1-01' if r['folder'].startswith('건설스페인어_') else r['folder'] == 'O:건설스페인어_수정본' and vol_key('건설스페인어')(r),
        titles=TITLES['construction'], strip=[]),
   dict(id='industry', name='산업 스페인어 공통편 (안전·품질·생산·설비·계약)', cat='스페인어 강의', planned=len(TITLES['manufacturing']), site=None, voice='ElevenLabs Chris + 스페인어 원어민',
-       desc='1단원 안전 · 2단원 품질 · 3단원 생산 · 4단원 설비 · 5단원 계약·노무 · 6단원 부록(3강), 모두 63강 계획. 12/28~29에 연속 제작 중. 번호는 단원-강.',
+       desc='1단원 안전 · 2단원 품질 · 3단원 생산 · 4단원 설비 · 5단원 계약·노무 · 6단원 부록(3강), 모두 63강 계획. 12/29 오전에 63강 모두 완성. 제미나이 검수에서 나온 부분을 고친 수정본을 12/29 오후부터 출력 중이며, 23:39 기준 26강(1·2단원 전체, 3단원 1·2강)까지 교체됨. 번호는 단원-강.',
        match=lambda r: r['folder'] == 'O:산업스페인어' and vol_key('산업스페인어')(r),
        titles=TITLES['manufacturing'], strip=[]),
   dict(id='semicon', name='산업 스페인어 반도체편', cat='스페인어 강의', planned=len(TITLES['semiconductor']), site=None, voice='ElevenLabs Chris + 스페인어 원어민',
@@ -179,7 +187,7 @@ SERIES = [
        desc='숨고 포트폴리오용 세로 45초 모션그래픽. 현재 초안 1편.',
        match=lambda r: 'soomgo' if r['name'].startswith('숨고_') else None, titles={'soomgo': '숨고 소개 영상 (초안)'}, strip=[]),
   dict(id='seven_keys', name='세븐 키 (7 Emotions) — HR 감정조절 프로그램', cat='HR 프로그램', planned=9, site=gh('7emotions'), voice='',
-       desc='Understanding Your 7 Emotions 기반 9강. 12/28에 9강 전체를 새 버전으로 다시 만듦(8분 19초~11분 1초). 11월 버전은 이전 버전으로 보관.',
+       desc='Understanding Your 7 Emotions 기반 9강. 12/28에 9강 전체를 새 버전으로 다시 만듦(8분 19초~11분 1초). 7강은 12/29에 다시 출력. 11월 버전은 이전 버전으로 보관.',
        match=lambda r: (r['folder'] in ('7emoions', 'HR:seven-keys')) and re.search(r'(?:^|_)(\d+)강_', r['name']).group(1),
        strip=[r'_세븐키', r'^SEVEN KEYS_']),
   hr('people_craft', 'people-craft', 'PEOPLE CRAFT', '카네기 인간관계 30원칙', 7, 'win_friends', '0장~6장, 7편. 12/27 제작.'),
@@ -189,7 +197,7 @@ SERIES = [
   hr('mic_leader', 'mic-leader', 'MIC LEADER', '퍼블릭 스피킹', 10, 'public_speaking', '1장~10장, 10편. 12/27 제작.'),
   hr('spark', 'spark', 'SPARK', '흥미로운 사람이 되는 10단계', 12, 'be_interesting', '0장~11장, 12편. 12/27 제작.'),
   dict(id='sales', name='세일즈 마스터 — Vender como loco', cat='HR 프로그램', planned=10, site=gh('vender-como-loco-hr'), voice='',
-       desc='프롤로그 + FASE 1~8 + 피날레, 10편. 12/21 제작.',
+       desc='프롤로그 + FASE 1~8 + 피날레, 10편. 12/21 제작, 프롤로그와 FASE 4는 12/29에 다시 출력.',
        match=lambda r: r['folder'] == 'SALES' and re.match(r'fase(\d+)', r['name']).group(1),
        titles=TITLES['sales'], strip=[]),
   dict(id='early', name='초기 시범 강의 영상', cat='시범·테스트', planned=None, site=None, voice='Soo · Chris · 후안샘',
@@ -273,7 +281,7 @@ for s in SERIES:
             flags.append('길이 정보 없음')
         episodes.append(dict(
             key=k, rep=rep['name'], title=title, dur=fmt(rep['secs']), secs=rep['secs'], date=rep['date'][:10],
-            files=[dict(name=f['name'], path=loc(f['folder']) + '\\' + f['rel'], mb=f['mb'], dur=fmt(f['secs']), date=f['date']) for f in files],
+            files=[dict(name=f['name'], path=fpath(f), mb=f['mb'], dur=fmt(f['secs']), date=f['date']) for f in files],
             flags=flags))
     out_series.append(dict(s=s, episodes=episodes))
 
