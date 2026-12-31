@@ -26,10 +26,13 @@ LOC = {
     'SALES': 'C:\\CLAUDE CODE\\sales-videos\\videos',
     'INTRO': 'C:\\CLAUDE CODE',
     '여행최종': 'D:\\최종영상\\여행스페인어',
+    '문법최종': 'D:\\최종영상\\문법',
 }
 def loc(folder):
     if folder.startswith('O:'):  # 사무실 PC OneDrive 동기화 폴더
         return U + 'OneDrive\\ClaudeSync\\from-office\\' + folder[2:]
+    if folder.startswith('HR최종:'):
+        return 'D:\\최종영상\\HR\\' + folder[5:]
     if folder.startswith('HR:'):
         return 'C:\\CLAUDE CODE\\hr-videos\\' + folder[3:] + '\\videos'
     return LOC.get(folder, U + 'Downloads\\' + folder)
@@ -67,15 +70,18 @@ def vol_key(prefix):
         return f"{int(m.group(1))}-{int(m.group(2)):02d}" if m else None
     return f
 
+# D:\최종영상\HR 폴더 이름
+FINAL_HR = {'talk-bridge': 'TALK BRIDGE', 'talk-easy': 'TALK EASY', 'mic-leader': 'MIC LEADER', 'spark': 'SPARK'}
+
 def hr(id, folder, brand, name, planned, site, desc):
     return dict(id=id, name=f'{brand} — {name}', cat='HR 프로그램', planned=planned, site=gh(site), voice='', desc=desc,
-                match=lambda r: r['folder'] == 'HR:' + folder and re.search(r'_(\d+)[장강]_', r['name']).group(1),
+                match=lambda r: r['folder'] in ('HR:' + folder, 'HR최종:' + FINAL_HR.get(folder, '')) and re.search(r'_(\d+)[장강]_', r['name']).group(1),
                 strip=[r'^[A-Z ]+_'])
 
 SERIES = [
   dict(id='basic_grammar', name='기초 스페인어 문법 — 필기노트 강의', cat='스페인어 강의', planned=31,
        site=gh('dainedu_spanish_basic_grammar'), voice='ElevenLabs Chris',
-       desc='본인 교재 「기초 스페인어 문법」 서론+30장. 12/26~27에 31편 전체를 수정본으로 다시 만들었고, 12/27~28에 2차 수정본(수정2)을 30편 만듦(23장은 1차 수정본이 최신). Cloudflare Stream 동영상 강의실(dainedu_spanish_basic_grammar_class)로도 연결.',
+       desc='본인 교재 「기초 스페인어 문법」 서론+30장. 12/26~27에 31편 전체를 수정본으로 다시 만들었고, 12/27~30에 31편 모두 2차 수정본(수정2)으로 다시 만듦. Cloudflare Stream 동영상 강의실(dainedu_spanish_basic_grammar_class)로도 연결.',
        match=lambda r: (r['folder'] in ('기초스페인어문법_강의영상', 'O:기초문법_수정2')) and (re.search(r'_(서론|\d+장)_', r['name']).group(1)),
        strip=[r'^기초스페인어문법_', r'_필기노트', r'_수정2?$']),
   dict(id='dele_a1', name='DELE A1 — 필기노트 강의', cat='스페인어 강의', planned=12, site=gh('dele_a1'), voice='ElevenLabs Chris',
@@ -136,15 +142,15 @@ SERIES = [
        match=lambda r: (r['folder'] == 'HSK1_강의영상') and re.search(r'_(\d+)과_', r['name']).group(1),
        strip=[r'^HSK1_', r'_필기노트']),
   dict(id='grammar126', name='스페인어 문법 1~126강', cat='스페인어 강의', planned=126, site=None, voice='ElevenLabs',
-       desc='명사의 성부터 vos 동사 변화까지 126강(약 17시간). 12/23~25 제작. 제미나이 검수를 진행 중이며, 고칠 부분은 모아서 한 번에 수정할 예정.',
-       match=lambda r: r['folder'] == 'G126' and re.match(r'(\d+)강_', r['name']).group(1),
+       desc='명사의 성부터 vos 동사 변화까지 126강(약 17시간). 12/23~25 제작. 12/30에 126강 제미나이 검수를 마치고, 오류가 확인된 33강을 고쳐 다시 출력함(D드라이브 최종영상\\문법). 동영상 강의실 사이트 영상도 12/30에 교체.',
+       match=lambda r: r['folder'] in ('G126', '문법최종') and re.match(r'(\d+)강_', r['name']).group(1),
        strip=[r'^\d+강_']),
   dict(id='construction', name='건설 스페인어 (Español en Obra) 1~3권', cat='스페인어 강의', planned=len(TITLES['construction']), site=gh('construction_spanish_1'), voice='ElevenLabs Chris + 스페인어 원어민',
-       desc='1권 10강 · 2권 12강 · 3권 12강, 모두 34강 계획. 1권은 완성. 2권은 12강, 3권은 2·3강과 8~12강이 남음(모두 8강). 12/29에는 3강(2-1·2-2·3-1)을 새로 만들고 4강(1-7·1-8·2-4·2-9)을 다시 출력함. 번호는 권-강.',
+       desc='1권 10강 · 2권 12강 · 3권 12강, 모두 34강 계획. 1권은 완성. 2권은 12강, 3권은 2·3강과 8~12강이 남음(모두 8강). 12/29에는 3강(2-1·2-2·3-1)을 새로 만들고 4강(1-7·1-8·2-4·2-9)을 다시 출력함. 12/30 오전에는 검수에서 나온 부분을 고쳐 7강(1-6·1-8·1-9·1-10·2-7·3-6·3-7)을 다시 출력함. 번호는 권-강.',
        match=lambda r: '1-01' if r['folder'].startswith('건설스페인어_') else r['folder'] == 'O:건설스페인어_수정본' and vol_key('건설스페인어')(r),
        titles=TITLES['construction'], strip=[]),
   dict(id='industry', name='산업 스페인어 공통편 (안전·품질·생산·설비·계약)', cat='스페인어 강의', planned=len(TITLES['manufacturing']), site=None, voice='ElevenLabs Chris + 스페인어 원어민',
-       desc='1단원 안전 · 2단원 품질 · 3단원 생산 · 4단원 설비 · 5단원 계약·노무 · 6단원 부록(3강), 모두 63강 계획. 12/29 오전에 63강 모두 완성. 제미나이 검수에서 나온 부분을 고친 수정본을 12/29 오후부터 출력 중이며, 23:39 기준 26강(1·2단원 전체, 3단원 1·2강)까지 교체됨. 번호는 단원-강.',
+       desc='1단원 안전 · 2단원 품질 · 3단원 생산 · 4단원 설비 · 5단원 계약·노무 · 6단원 부록(3강), 모두 63강 계획. 12/29 오전에 63강 모두 완성. 제미나이 검수에서 나온 부분을 고친 수정본으로 12/29 오후~12/30 아침에 63강 전체를 교체했고, 동영상 강의실 사이트 영상도 12/30에 교체. 같은 파일이 D드라이브 최종영상\\제조업에도 있음. 번호는 단원-강.',
        match=lambda r: r['folder'] == 'O:산업스페인어' and vol_key('산업스페인어')(r),
        titles=TITLES['manufacturing'], strip=[]),
   dict(id='semicon', name='산업 스페인어 반도체편', cat='스페인어 강의', planned=len(TITLES['semiconductor']), site=None, voice='ElevenLabs Chris + 스페인어 원어민',
@@ -187,15 +193,15 @@ SERIES = [
        desc='숨고 포트폴리오용 세로 45초 모션그래픽. 현재 초안 1편.',
        match=lambda r: 'soomgo' if r['name'].startswith('숨고_') else None, titles={'soomgo': '숨고 소개 영상 (초안)'}, strip=[]),
   dict(id='seven_keys', name='세븐 키 (7 Emotions) — HR 감정조절 프로그램', cat='HR 프로그램', planned=9, site=gh('7emotions'), voice='',
-       desc='Understanding Your 7 Emotions 기반 9강. 12/28에 9강 전체를 새 버전으로 다시 만듦(8분 19초~11분 1초). 7강은 12/29에 다시 출력. 11월 버전은 이전 버전으로 보관.',
-       match=lambda r: (r['folder'] in ('7emoions', 'HR:seven-keys')) and re.search(r'(?:^|_)(\d+)강_', r['name']).group(1),
+       desc='Understanding Your 7 Emotions 기반 9강. 12/28에 9강 전체를 새 버전으로 다시 만듦(8분 19초~11분 1초). 7강은 12/29, 1·3·8강은 12/30에 고쳐서 다시 출력. 11월 버전은 이전 버전으로 보관.',
+       match=lambda r: (r['folder'] in ('7emoions', 'HR:seven-keys', 'HR최종:SEVEN KEYS')) and re.search(r'(?:^|_)(\d+)강_', r['name']).group(1),
        strip=[r'_세븐키', r'^SEVEN KEYS_']),
   hr('people_craft', 'people-craft', 'PEOPLE CRAFT', '카네기 인간관계 30원칙', 7, 'win_friends', '0장~6장, 7편. 12/27 제작.'),
   hr('cool_head', 'cool-head', 'COOL HEAD', '까다로운 사람 대처', 8, 'tough_people', '0장~7장, 8편. 12/27 제작.'),
-  hr('talk_bridge', 'talk-bridge', 'TALK BRIDGE', '누구와도 통하는 대화', 10, 'talk_anyone', '0장~9장, 10편. 12/27 제작.'),
-  hr('talk_easy', 'talk-easy', 'TALK EASY 21', '떨림을 다루고 말이 편해지는 21일', 9, 'social_comm', '0장~8장, 9편. 12/27 제작.'),
-  hr('mic_leader', 'mic-leader', 'MIC LEADER', '퍼블릭 스피킹', 10, 'public_speaking', '1장~10장, 10편. 12/27 제작.'),
-  hr('spark', 'spark', 'SPARK', '흥미로운 사람이 되는 10단계', 12, 'be_interesting', '0장~11장, 12편. 12/27 제작.'),
+  hr('talk_bridge', 'talk-bridge', 'TALK BRIDGE', '누구와도 통하는 대화', 10, 'talk_anyone', '0장~9장, 10편. 12/27 제작, 6·7장은 12/30에 고쳐서 다시 출력.'),
+  hr('talk_easy', 'talk-easy', 'TALK EASY 21', '떨림을 다루고 말이 편해지는 21일', 9, 'social_comm', '0장~8장, 9편. 12/27 제작, 0장은 12/30에 고쳐서 다시 출력.'),
+  hr('mic_leader', 'mic-leader', 'MIC LEADER', '퍼블릭 스피킹', 10, 'public_speaking', '1장~10장, 10편. 12/27 제작, 2·3·5·10장은 12/30에 고쳐서 다시 출력.'),
+  hr('spark', 'spark', 'SPARK', '흥미로운 사람이 되는 10단계', 12, 'be_interesting', '0장~11장, 12편. 12/27 제작, 0장은 12/30에 고쳐서 다시 출력.'),
   dict(id='sales', name='세일즈 마스터 — Vender como loco', cat='HR 프로그램', planned=10, site=gh('vender-como-loco-hr'), voice='',
        desc='프롤로그 + FASE 1~8 + 피날레, 10편. 12/21 제작, 프롤로그와 FASE 4는 12/29에 다시 출력.',
        match=lambda r: r['folder'] == 'SALES' and re.match(r'fase(\d+)', r['name']).group(1),
@@ -293,7 +299,7 @@ for o in out_series:
             e['files'][0]['url'] = f"https://yalli2.github.io/coreano_basico/video/leccion{e['key']}.mp4"
 
 # --- GitHub-hosted: dainers club -----------------------------------------
-start = datetime.date(2026, 11, 9); end = datetime.date(2026, 12, 29)
+start = datetime.date(2026, 11, 9); end = datetime.date(2026, 12, 31)
 MISSING = {'2026-12-18'}  # 저장소에 없는 날짜
 d = end
 for o in out_series:
@@ -349,4 +355,4 @@ for o in out_series:
 for r in result:
     print(f"{r['name'][:30]:32} {r['status']:6} units={r['units']}/{r['planned']} made={r['made']} files={r['files']} {r['secs']//60}min {r['mb']}MB")
 
-json.dump(dict(generated='2026-12-29', series=result), open('data.json', 'w', encoding='utf-8'), ensure_ascii=False)
+json.dump(dict(generated='2026-12-31', series=result), open('data.json', 'w', encoding='utf-8'), ensure_ascii=False)
